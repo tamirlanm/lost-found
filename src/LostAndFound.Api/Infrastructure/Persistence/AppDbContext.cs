@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using LostAndFound.Api.Features.Items;
+using LostAndFound.Api.Features.Alerts;
 namespace LostAndFound.Api.Infrastructure.Persistence;
 
 public sealed class AppDbContext : DbContext
@@ -9,7 +10,8 @@ public sealed class AppDbContext : DbContext
     }
     
     public DbSet<FoundItem> FoundItems { get; set; }
-    
+    public DbSet<SavedSearch> SavedSearches => Set<SavedSearch>();
+    public DbSet<SavedSearchNotification> SavedSearchNotifications => Set<SavedSearchNotification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

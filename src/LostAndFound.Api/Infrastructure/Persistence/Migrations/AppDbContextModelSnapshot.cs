@@ -22,6 +22,95 @@ namespace LostAndFound.Api.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LostAndFound.Api.Features.Alerts.SavedSearch", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("BrowserNotifications")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.PrimitiveCollection<string[]>("Places")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Query")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.HasKey("UserId", "Id");
+
+                    b.HasIndex("Category")
+                        .HasFilter("\"Enabled\" AND NOT \"Deleted\"");
+
+                    b.ToTable("SavedSearches");
+                });
+
+            modelBuilder.Entity("LostAndFound.Api.Features.Alerts.SavedSearchNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("BrowserNotifications")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Read")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("SearchId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("SearchName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<bool>("SeenInSearch")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true);
+
+                    b.HasIndex("UserId", "SearchId", "ItemId")
+                        .IsUnique();
+
+                    b.ToTable("SavedSearchNotifications");
+                });
+
             modelBuilder.Entity("LostAndFound.Api.Features.Items.FoundItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -92,6 +181,17 @@ namespace LostAndFound.Api.Infrastructure.Persistence.Migrations
                     b.HasIndex("Status", "Category", "CreatedAt");
 
                     b.ToTable("found_items", (string)null);
+                });
+
+            modelBuilder.Entity("LostAndFound.Api.Features.Alerts.SavedSearchNotification", b =>
+                {
+                    b.HasOne("LostAndFound.Api.Features.Items.FoundItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
                 });
 #pragma warning restore 612, 618
         }
