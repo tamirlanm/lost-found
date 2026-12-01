@@ -64,8 +64,14 @@ public sealed class SearchFoundItemsController(
                 _ => throw new InvalidOperationException()
             };
 
+            // query = query.Where(
+            //     x => x.FoundAt >= since && x.FoundAt <= now);
+            
+            var latestAllowed = now.AddMinutes(2);
+
             query = query.Where(
-                x => x.FoundAt >= since && x.FoundAt <= now);
+                x => x.FoundAt >= since &&
+                     x.FoundAt <= latestAllowed);
         }
 
         if (request.Mine)
