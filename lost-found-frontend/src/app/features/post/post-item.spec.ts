@@ -6,6 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
   DANIYAR,
+  answerAlerts,
   apiItem,
   flushLists,
   nextRequest,
@@ -47,7 +48,10 @@ describe('Post a found item (US-02)', () => {
     el = harness.routeNativeElement!;
   });
 
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    answerAlerts();
+    TestBed.inject(HttpTestingController).verify();
+  });
 
   const set = (selector: string, value: string) => {
     const input = el.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;

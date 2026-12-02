@@ -54,7 +54,9 @@ export class Profile {
 
   protected resetDemo(): void {
     if (
-      confirm('Clear local chats and alerts in this browser? Items on the server are not affected.')
+      confirm(
+        'Clear local data in this browser? Items, chats and alerts on the server are not affected.',
+      )
     ) {
       this.dbStore.reset();
       // Keep the signed-in user's name in the fresh local directory.

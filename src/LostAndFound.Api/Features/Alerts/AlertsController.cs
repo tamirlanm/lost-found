@@ -41,10 +41,44 @@ public sealed class AlertsController(AppDbContext db) : ControllerBase
                 ({userId}, {id}, {request.Name.Trim()}, {(int?)request.Category},
                  {places}, {request.Query?.Trim()},
                  {request.BrowserNotifications}, {request.Enabled}, FALSE)
-            ON CONFLICT ("UserId", "Id") DO NOTHING
+            ON CONFLICT ("UserId", "Id") DO UPDATE SET
+                "Name" = EXCLUDED."Name",
+                "Category" = EXCLUDED."Category",
+                "Places" = EXCLUDED."Places",
+                "Query" = EXCLUDED."Query",
+                "BrowserNotifications" = EXCLUDED."BrowserNotifications",
+                "Enabled" = EXCLUDED."Enabled",
+                "Deleted" = FALSE
             """, cancellationToken);
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Post form: how many other people's saved searches this draft would notify.
+    /// Only the count leaves the server, never whose searches they are.
+    /// </summary>
+    [HttpPost("match-count")]
+    public async Task<IActionResult> MatchCount(
+        MatchCountRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized();
+
+        var category = request.Category == ItemCategory.Accessory
+            ? ItemCategory.Other
+            : request.Category;
+
+        var searches = await db.SavedSearches.AsNoTracking()
+            .Where(s => s.Enabled && !s.Deleted && s.UserId != userId
+                && (s.Category == null || s.Category == category))
+            .ToListAsync(cancellationToken);
+
+        var count = searches.Count(s =>
+            s.Matches(category, request.Cabinet, request.Name ?? string.Empty, request.Description));
+
+        return Ok(new { count });
     }
 
     [HttpGet]
@@ -80,6 +114,7 @@ public sealed class AlertsController(AppDbContext db) : ControllerBase
             .Select(n => new
             {
                 n.Id,
+                n.SearchId,
                 n.SearchName,
                 ItemNumber = n.Item.Number,
                 ItemName = n.Item.Name,
@@ -186,6 +221,12 @@ public sealed record SaveSearchRequest(
     [StringLength(250)] string? Query,
     bool BrowserNotifications,
     bool Enabled);
+
+public sealed record MatchCountRequest(
+    [StringLength(150)] string? Name,
+    [StringLength(1024)] string? Description,
+    [Required, EnumDataType(typeof(ItemCategory))] ItemCategory Category,
+    [Required, StringLength(100)] string Cabinet);
 
 public sealed record UpdateSearchRequest(
     bool? Enabled,

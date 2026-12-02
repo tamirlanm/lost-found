@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -12,6 +12,7 @@ import { ApiError } from '../../core/api/api-error.interceptor';
 import { FORM_FIELD_FROM_API } from '../../core/api/items-api.mapper';
 import { AuthService } from '../../core/auth/auth.service';
 import { CATEGORIES, Category, HELD_OPTIONS, Item, PLACES, Place } from '../../core/models/models';
+import { AlertsStore } from '../../core/state/alerts.store';
 import { ItemsStore } from '../../core/state/items.store';
 import { resizeImage, toLocalInputValue } from '../../core/util/image';
 import { Photo } from '../../shared/ui/photo';
@@ -47,6 +48,7 @@ export class PostItem {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly itemsStore = inject(ItemsStore);
+  private readonly alerts = inject(AlertsStore);
   private readonly auth = inject(AuthService);
 
   protected readonly categories = CATEGORIES;
@@ -99,11 +101,25 @@ export class PostItem {
     };
   });
 
-  /** "3 saved searches match. They'll be notified." Live as you type. */
-  protected readonly matchCount = computed(() => {
+  /** "3 saved searches match. They'll be notified." Asked from the server as you type. */
+  protected readonly matchCount = signal(0);
+
+  private readonly countMatches = effect((onCleanup) => {
     const v = this.value();
-    if (!v.category || !v.place) return 0;
-    return this.itemsStore.countMatchingSearches(this.preview());
+    if (!v.category || !v.place) {
+      this.matchCount.set(0);
+      return;
+    }
+    const draft = untracked(() => this.preview());
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const count = await this.alerts.countMatches(draft);
+      if (!cancelled) this.matchCount.set(count);
+    }, 400);
+    onCleanup(() => {
+      cancelled = true;
+      clearTimeout(timer);
+    });
   });
 
   protected pickCategory(category: Category): void {
