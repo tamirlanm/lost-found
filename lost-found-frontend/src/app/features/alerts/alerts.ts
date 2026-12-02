@@ -19,7 +19,10 @@ export class Alerts {
   private readonly router = inject(Router);
   protected readonly store = inject(AlertsStore);
 
-  protected readonly channels: NotifyChannel[] = ['PUSH', 'EMAIL', 'PUSH + EMAIL'];
+  protected readonly channels: { value: NotifyChannel; label: string }[] = [
+    { value: 'BROWSER', label: 'Browser + inbox' },
+    { value: 'IN-APP', label: 'Inbox only' },
+  ];
   protected readonly tab = signal<Tab>('notifications');
 
   protected readonly tabs = computed<SegmentOption<Tab>[]>(() => [
@@ -36,8 +39,8 @@ export class Alerts {
   }
 
   protected changeChannel(search: SavedSearch, value: string): void {
-    const channel = this.channels.find((c) => c === value);
-    if (channel) this.store.setChannel(search.id, channel);
+    const channel = this.channels.find((c) => c.value === value);
+    if (channel) this.store.setChannel(search.id, channel.value);
   }
 
   /** Open the search on Browse, and count its matches as seen. */

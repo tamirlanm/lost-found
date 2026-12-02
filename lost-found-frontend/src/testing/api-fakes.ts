@@ -80,3 +80,17 @@ export async function nextRequest(
 
 /** Let pending promises (async store methods) run. */
 export const settle = () => new Promise((r) => setTimeout(r));
+
+/**
+ * Answer the background requests of AlertsStore (GET /api/alerts, the Post form's
+ * match count) with empty data, for specs that are not about alerts.
+ */
+export function answerAlerts(): void {
+  const http = TestBed.inject(HttpTestingController);
+  for (const req of http.match((r) => r.url === '/api/alerts')) {
+    req.flush({ searches: [], notifications: [], unreadCount: 0 });
+  }
+  for (const req of http.match((r) => r.url === '/api/alerts/match-count')) {
+    req.flush({ count: 0 });
+  }
+}

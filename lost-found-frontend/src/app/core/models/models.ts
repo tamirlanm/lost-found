@@ -69,7 +69,8 @@ export interface Item {
   returnedAt?: string;
 }
 
-export type NotifyChannel = 'PUSH' | 'EMAIL' | 'PUSH + EMAIL';
+/** BROWSER: a system notification as well as the in-app one. IN-APP: only the Alerts inbox. */
+export type NotifyChannel = 'BROWSER' | 'IN-APP';
 
 export interface SavedSearch {
   id: string;
@@ -80,20 +81,21 @@ export interface SavedSearch {
   query?: string;
   channel: NotifyChannel;
   on: boolean;
+  /** New matches not yet opened from the Alerts page (counted by the server). */
   newMatches: number;
-  /** When it was saved: only items posted after this notify (older ones are already in the list). */
-  createdAt?: string;
-  /** Item numbers already notified for this search, so each item notifies once. */
-  notified?: string[];
 }
 
 export interface AppNotification {
   id: string;
   userId: string;
+  /** The saved search that produced it. */
+  searchId?: string;
   title: string;
   sub: string;
   createdAt: string;
   read: boolean;
+  /** Also show it as a browser (system) notification. */
+  browser?: boolean;
   /** Router link, e.g. "/item/0412". */
   link: string;
 }
@@ -122,13 +124,15 @@ export interface Thread {
   lastReadAt: Record<string, string>;
 }
 
-/** The whole persisted state of the demo. One object in localStorage. */
+/**
+ * What is still kept in localStorage: a directory of names seen in chats.
+ * Saved searches and notifications live on the server (/api/alerts), so they follow
+ * the account to every device.
+ */
 export interface Db {
   version: number;
   users: User[];
   items: Item[];
-  savedSearches: SavedSearch[];
-  notifications: AppNotification[];
   threads: Thread[];
 }
 

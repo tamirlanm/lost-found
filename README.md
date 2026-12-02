@@ -17,8 +17,9 @@ The repository contains an ASP.NET Core API and an Angular frontend. PostgreSQL 
 | Unread messages | Per-conversation counts and explicit read acknowledgement |
 | Live delivery | Native WebSocket with short-lived, single-use connection tickets |
 | Angular chat integration | Chat list, unread badges, live thread over WebSocket with reconnect and history catch-up |
+| Saved searches and alerts | Stored per account in PostgreSQL; the API creates a notification for each matching saved search when an item is posted; the app polls every 30 s and can show a browser notification while the site is open |
 
-Saved searches and alerts in the frontend are local demo features, not backend notification services.
+Notifications are not pushed while the site is closed (no Web Push / service worker yet), and there is no email channel.
 
 ## Stack
 

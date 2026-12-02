@@ -14,20 +14,32 @@ public sealed class SavedSearch
     public bool Enabled { get; set; }
     public bool Deleted { get; set; }
 
+    /// <summary>Same list and order as PLACES in the Angular app (models.ts).</summary>
     public static readonly string[] CampusPlaces =
-    ["KBTU Building", "New Building", "Dorms"];
+    ["Main building", "Library", "Canteen", "Lab block", "Sports hall", "Dorms"];
 
-    public bool Matches(FoundItem item)
+    /// <summary>Items whose cabinet names no known place count as "Main building", like the frontend.</summary>
+    public const string DefaultPlace = "Main building";
+
+    /// <summary>"Library · 2nd floor" -> "Library".</summary>
+    public static string PlaceOf(string cabinet)
     {
-        var cabinet = item.Cabinet.Trim();
-        var place = CampusPlaces.FirstOrDefault(p =>
-            cabinet.Equals(p, StringComparison.OrdinalIgnoreCase)
-            || cabinet.StartsWith(p + " ", StringComparison.OrdinalIgnoreCase)
-            || cabinet.StartsWith(p + "·", StringComparison.OrdinalIgnoreCase));
+        var head = cabinet.Split('·')[0].Trim();
+        return CampusPlaces.FirstOrDefault(p => head.Equals(p, StringComparison.OrdinalIgnoreCase))
+            ?? DefaultPlace;
+    }
 
-        return (Places.Length == 0 || (place is not null && Places.Contains(place)))
-            && (string.IsNullOrEmpty(Query)
-                || $"{item.Name} {item.Description}"
-                    .Contains(Query, StringComparison.OrdinalIgnoreCase));
+    public bool Matches(FoundItem item) =>
+        Matches(item.Category, item.Cabinet, item.Name, item.Description);
+
+    public bool Matches(ItemCategory category, string cabinet, string name, string? description)
+    {
+        if (category == ItemCategory.Accessory) category = ItemCategory.Other;
+
+        return (Category is null || Category == category)
+            && (Places.Length == 0 || Places.Contains(PlaceOf(cabinet)))
+            && (string.IsNullOrWhiteSpace(Query)
+                || $"{name} {description}"
+                    .Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 }
