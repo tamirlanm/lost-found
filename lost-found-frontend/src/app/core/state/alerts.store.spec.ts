@@ -338,4 +338,32 @@ describe('AlertsStore', () => {
     await flushAlerts();
     expect(TestBed.inject(ToastService).toasts()).toHaveLength(0);
   });
+
+  it('clears the menu badge when the matching search is opened', async () => {
+    await flushAlerts();
+    expect(alerts.unreadCount()).toBe(1);
+
+    alerts.clearMatches('s1');
+
+    expect(alerts.unreadCount()).toBe(0);
+    expect(alerts.notifications()[0].read).toBe(true);
+    (await nextRequest((r) => r.url === `/api/alerts/notifications/${NOTIFICATION_ID}/read`)).flush(
+      null,
+    );
+    (await nextRequest((r) => r.url === '/api/alerts/searches/s1/seen')).flush(null);
+    await settle();
+  });
+
+  it('clears the "new" count of a search once its notification is read', async () => {
+    await flushAlerts();
+
+    alerts.markRead(alerts.notifications()[0]);
+
+    expect(alerts.searches()[0].newMatches).toBe(0);
+    (await nextRequest((r) => r.url === `/api/alerts/notifications/${NOTIFICATION_ID}/read`)).flush(
+      null,
+    );
+    (await nextRequest((r) => r.url === '/api/alerts/searches/s1/seen')).flush(null);
+    await settle();
+  });
 });

@@ -219,8 +219,12 @@ export class AlertsStore {
     this.send(this.api.remove(id));
   }
 
-  /** Opened the search: its "N new" counter is seen. */
+  /** Opened the search: its "N new" counter is seen, and so are its notifications. */
   clearMatches(id: string): void {
+    // The server keeps the two apart: without this the badge in the menu stays.
+    this.notificationList()
+      .filter((n) => n.searchId === id && !n.read)
+      .forEach((n) => this.markRead(n));
     const search = this.searchList().find((s) => s.id === id);
     if (!search?.newMatches) return;
     this.patchSearch(id, { newMatches: 0 });
@@ -233,6 +237,11 @@ export class AlertsStore {
     this.unread.update((count) => Math.max(0, count - 1));
     // Only server notifications have a GUID id.
     if (isGuid(notification.id)) this.send(this.api.markRead(notification.id));
+    // The last one of its search has been read: its "N new" is seen too.
+    const { searchId } = notification;
+    if (searchId && !this.notificationList().some((n) => n.searchId === searchId && !n.read)) {
+      this.clearMatches(searchId);
+    }
   }
 
   markAllRead(): void {
@@ -240,6 +249,7 @@ export class AlertsStore {
     this.patchNotifications((n) => ({ ...n, read: true }));
     this.unread.set(0);
     this.send(this.api.markAllRead());
+    this.searches().forEach((s) => this.clearMatches(s.id));
   }
 
   /** Post form: how many other people's saved searches this draft would notify. */
